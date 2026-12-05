@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AMCC Admin Portal — Ananda Maithreya Central College</title>
+  <script src="config.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -596,7 +597,7 @@
       settings: {
         adminUser: "admin",
         adminPass: "amcc2026",
-        gasUrl: ""
+        gasUrl: (window.AMCC_GLOBAL_GAS_URL || "").trim()
       }
     };
 
@@ -674,7 +675,7 @@
             ...cloneDefault(),
             ...parsed,
             school: { ...DEFAULT_DATA.school, ...(parsed.school || {}) },
-            settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) }
+            settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}), gasUrl: (window.AMCC_GLOBAL_GAS_URL || (parsed.settings && parsed.settings.gasUrl) || "").trim() }
           };
         }
       } catch (e) {}
@@ -706,40 +707,59 @@
         try { syncChannel.postMessage({ type: "DATA_UPDATED", timestamp: Date.now() }); } catch (e) {}
       }
       // Push to Google Sheets Apps Script if configured
-      if (appData.settings && appData.settings.gasUrl && appData.settings.gasUrl.startsWith("https://")) {
+      if (getActiveGasUrl().startsWith("https://")) {
         syncToGoogleSheets(appData);
       }
     }
 
-    
+    function getActiveGasUrl() {
+      return ((window.AMCC_GLOBAL_GAS_URL || "").trim() || (appData.settings && appData.settings.gasUrl ? appData.settings.gasUrl.trim() : ""));
+    }
+
     async function loadFromGoogleSheetsIfConfigured() {
-      const url = appData.settings && appData.settings.gasUrl;
+      const url = getActiveGasUrl();
       if (!url || !url.startsWith("https://")) return;
       try {
-        const res = await fetch(url + "?action=getAll");
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(url + sep + "action=getAll&_t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const remote = await res.json();
         if (remote && remote.school) {
-          appData = { ...appData, ...remote, settings: { ...appData.settings, ...(remote.settings || {}), gasUrl: url } };
+          appData = {
+            ...cloneDefault(),
+            ...remote,
+            school: { ...DEFAULT_DATA.school, ...(remote.school || {}) },
+            settings: { ...DEFAULT_DATA.settings, ...(remote.settings || {}), gasUrl: url }
+          };
+          // Cache latest cloud copy locally too
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appData, gallery: (appData.gallery || []).slice(0, 20) }));
+          } catch (e) {}
+          await savePhotosToIDB(appData.gallery || []);
           renderBrandAssets();
+          renderNavigation();
           renderCurrentView();
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn("Cloud load skipped:", e);
+      }
     }
 
     async function syncToGoogleSheets(data) {
+      const url = getActiveGasUrl();
+      if (!url || !url.startsWith("https://")) return;
       const badge = document.getElementById("syncStatusBadge");
       try {
         if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block animate-ping"></span><span>Syncing to Google Sheets...</span>`;
-        await fetch(data.settings.gasUrl, {
+        await fetch(url, {
           method: "POST",
           mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "saveAll", payload: data })
         });
-        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>Synced to Google Sheets</span>`;
+        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>Synced to Google Sheets (Global Live)</span>`;
       } catch (e) {
-        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>Local Live Sync Active</span>`;
+        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span><span>Local Sync Only (Check Web App URL)</span>`;
       }
     }
 
@@ -749,7 +769,6 @@
           loadInitialData();
           await hydrateGalleryFromIDB();
       await loadFromGoogleSheetsIfConfigured();
-      // Auto-open Admin Login on admin.html
       const lm = document.getElementById("loginModal");
       if (lm) { lm.classList.remove("hidden"); lm.classList.add("flex"); }
           renderBrandAssets();
@@ -2289,7 +2308,6 @@
       runPreloader();
       await hydrateGalleryFromIDB();
       await loadFromGoogleSheetsIfConfigured();
-      // Auto-open Admin Login on admin.html
       const lm = document.getElementById("loginModal");
       if (lm) { lm.classList.remove("hidden"); lm.classList.add("flex"); }
 
