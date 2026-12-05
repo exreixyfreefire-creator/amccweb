@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ananda Maithreya Central College — Official Portal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --maroon-950: #240405;
+      --maroon-900: #380608;
+      --maroon-800: #490709;
+      --maroon-700: #5c0d12;
+      --maroon-600: #6c0c0e;
+      --maroon-500: #8a161c;
+      --gold-400: #f5c542;
+      --gold-500: #d4af37;
+      --gold-600: #b89122;
+      --ivory: #fff8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 15%, #6c0c0e 0%, #490709 42%, #290505 100%);
+      background-attachment: fixed;
+      color: var(--ivory);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Cinzel', Georgia, serif; }
+    .font-hand { font-family: 'Caveat', cursive; }
+
+    /* Subtle velvet grain texture overlay */
+    .velvet-bg::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(ellipse at 80% 20%, rgba(212, 175, 55, 0.08) 0%, transparent 55%),
+        radial-gradient(ellipse at 15% 80%, rgba(168, 28, 38, 0.22) 0%, transparent 60%);
+    }
+
+    /* Falling petals canvas */
+    #petalCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Preloader inspired by reference */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #3c0608 0%, #240405 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #preloader.hidden-loader {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    @keyframes crestGlow {
+      0%, 100% { filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.35)); transform: translateY(0); }
+      50% { filter: drop-shadow(0 0 34px rgba(245, 197, 66, 0.65)); transform: translateY(-6px); }
+    }
+    .animate-crest { animation: crestGlow 3.6s ease-in-out infinite; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-enter { animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    /* Glassmorphic maroon cards */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(92, 13, 18, 0.68), rgba(41, 5, 5, 0.82));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(245, 197, 66, 0.48);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48), 0 0 24px rgba(212, 175, 55, 0.14);
+    }
+
+    .glass-panel-static {
+      background: linear-gradient(145deg, rgba(82, 10, 14, 0.78), rgba(36, 4, 5, 0.9));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Gold shimmer button */
+    .btn-gold {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f5c542 0%, #d4af37 55%, #b5891e 100%);
+      color: #290505;
+      font-weight: 700;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(212, 175, 55, 0.38);
+    }
+    .btn-gold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      transform: translateX(-140%) skewX(-18deg);
+    }
+    .btn-gold:hover::after {
+      animation: shimmerSweep 0.75s ease;
+    }
+
+    /* Polaroid Memory Cards matching Image 8 */
+    .polaroid-card {
+      position: relative;
+      background: #fffdf9;
+      color: #2c1416;
+      padding: 12px 12px 18px;
+      border-radius: 4px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.48);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+    .polaroid-card:nth-child(odd) { transform: rotate(-1.6deg); }
+    .polaroid-card:nth-child(even) { transform: rotate(1.5deg); }
+    .polaroid-card:hover {
+      transform: rotate(0deg) translateY(-8px) scale(1.02);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.62);
+      z-index: 5;
+    }
+    .polaroid-tape {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 88px;
+      height: 22px;
+      background: rgba(218, 198, 152, 0.76);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      backdrop-filter: blur(2px);
+    }
+
+    /* Floating bottom tab bar */
+    .bottom-dock {
+      background: rgba(36, 4, 5, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    }
+    .dock-tab {
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+    .dock-tab.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(138, 22, 28, 0.75));
+      color: #f5c542;
+      border-color: rgba(245, 197, 66, 0.5);
+      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.22);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #240405; }
+    ::-webkit-scrollbar-thumb { background: #7a151b; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Drawer animation */
+    #sideDrawer {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #drawerBackdrop {
+      transition: opacity 0.3s ease;
+    }
+
+    /* Admin inputs */
+    .amcc-input {
+      width: 100%;
+      background: rgba(30, 4, 6, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      color: #fff8f0;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .amcc-input:focus {
+      border-color: #f5c542;
+      box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.16);
+    }
+  </style>
+</head>
+<body class="velvet-bg">
+  <!-- Falling Petals Canvas -->
+  <canvas id="petalCanvas" aria-hidden="true"></canvas>
+
+  <!-- Cinematic Preloader (inspired by reference screenshot 7) -->
+  <div id="preloader">
+    <div class="relative flex flex-col items-center">
+      <div class="w-32 h-36 flex items-center justify-center animate-crest mb-5">
+        <img id="preloaderLogo" src="assets/amcc-logo.png" alt="AMCC Crest" class="max-h-full w-auto object-contain" />
+      </div>
+      <div class="flex items-baseline gap-1 text-amber-100">
+        <span id="preloaderPct" class="text-5xl font-light tracking-wider">0</span>
+        <span class="text-lg text-amber-400 font-medium">%</span>
+      </div>
+      <p class="mt-3 text-[11px] tracking-[0.34em] uppercase text-amber-200/75 text-center px-4">
+        ANANDA MAITHREYA CENTRAL COLLEGE · BALANGODA
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       PUBLIC MEMBER WEBSITE VIEW
+       ========================================================= -->
+  <div id="memberSite" class="relative z-10 min-h-screen flex flex-col pb-24">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 border-b border-amber-500/20 bg-[#2b0507]/85 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Left: 3-line Hamburger + Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="hamburgerBtn" aria-label="Open Navigation Menu" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-amber-500/25 flex items-center justify-center text-amber-200 transition active:scale-95 shrink-0">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <button id="brandHomeBtn" class="flex items-center gap-2.5 text-left min-w-0 group">
+            <img id="headerLogo" src="assets/amcc-logo.png" alt="AMCC Logo" class="h-10 w-auto object-contain drop-shadow group-hover:scale-105 transition shrink-0" />
+            <div class="min-w-0">
+              <div id="headerSchoolName" class="font-display font-bold text-sm sm:text-base text-amber-100 truncate tracking-wide">
+                Ananda Maithreya Central College
+              </div>
+              <div class="text-[11px] text-amber-300/80 truncate hidden sm:block">
+                Dehigasthalawa, Balangoda, Rathnapura
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Right: Petals Toggle + Admin Portal -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="togglePetalsBtn" title="Toggle Falling Petals" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-amber-500/20 text-amber-200 text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-pink-300"></i>
+            <span class="hidden md:inline" id="petalsLabel">Petals On</span>
+          </button>
+          <button id="openAdminBtn" class="btn-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-lg">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Admin</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slide-out Left Navigation Drawer (3-line menu) -->
+    <div id="drawerBackdrop" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden opacity-0"></div>
+    <aside id="sideDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[85vw] bg-gradient-to-b from-[#3d070a] via-[#2b0507] to-[#1e0304] border-r border-amber-500/25 -translate-x-full flex flex-col shadow-2xl">
+      <div class="p-5 border-b border-amber-500/20 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img id="drawerLogo" src="assets/amcc-logo.png" alt="Crest" class="h-11 w-auto" />
+          <div>
+            <div class="font-display text-xs font-bold text-amber-300 tracking-wider">AMCC PORTAL</div>
+            <div class="text-[11px] text-amber-100/70">Balangoda</div>
+          </div>
+        </div>
+        <button id="closeDrawerBtn" aria-label="Close Menu" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-amber-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <nav id="drawerNavList" class="flex-1 overflow-y-auto p-3 space-y-1.5"></nav>
+      <div class="p-4 border-t border-amber-500/20 space-y-2">
+        <button id="drawerAdminBtn" class="btn-gold w-full py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span>Open Admin Panel</span>
+        </button>
+        <p class="text-[11px] text-center text-amber-200/60">Rathnapura · Balangoda · Dehigasthalawa</p>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Tab Content -->
+    <main id="siteMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
+
+    <!-- Footer -->
+    <footer class="mt-12 border-t border-amber-500/20 bg-[#210304]/90 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div>
+          <div class="flex items-center gap-3 mb-3">
+            <img id="footerLogo" src="assets/amcc-logo.png" alt="Crest" class="h-12 w-auto" />
+            <div>
+              <h3 id="footerSchoolName" class="font-display font-bold text-amber-200 text-base">Ananda Maithreya Central College</h3>
+              <p id="footerMotto" class="text-xs text-amber-400/80 italic"></p>
+            </div>
+          </div>
+          <p id="footerAddress" class="text-xs text-amber-100/70 leading-relaxed"></p>
+        </div>
+        <div>
+          <h4 class="font-display text-xs uppercase tracking-widest text-amber-400 mb-3">Quick Links</h4>
+          <div id="footerQuickLinks" class="grid grid-cols-2 gap-2 text-xs text-amber-100/80"></div>
+        </div>
+        <div>
+          <h4 class="font-display text-xs uppercase tracking-widest text-amber-400 mb-3">Connect With Us</h4>
+          <div class="flex flex-wrap gap-2 mb-4" id="footerSocialLinks"></div>
+          <p class="text-xs text-amber-100/60">© 2026 Ananda Maithreya Central College. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Bottom Navigation Tabs (all 7 tabs) -->
+    <nav aria-label="Bottom Navigation Tabs" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[96vw] max-w-4xl">
+      <div id="bottomNav" class="bottom-dock rounded-2xl p-1.5 flex items-center justify-start sm:justify-center gap-1 overflow-x-auto no-scrollbar"></div>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       ADMIN LOGIN MODAL
+       ========================================================= -->
+  <div id="loginModal" class="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass-panel-static rounded-2xl max-w-md w-full p-6 sm:p-7 relative tab-enter">
+      <button id="closeLoginBtn" aria-label="Close Login" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-amber-200">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="flex flex-col items-center text-center mb-5">
+        <img id="loginLogo" src="assets/amcc-logo.png" alt="Crest" class="h-16 w-auto mb-3 animate-crest" />
+        <h2 class="font-display text-xl font-bold text-amber-200">AMCC Admin Portal</h2>
+        <p class="text-xs text-amber-100/70 mt-1">Sign in to edit school content & upload photos live</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-amber-200/85 mb-1.5">Username</label>
+          <input id="loginUser" type="text" class="amcc-input" placeholder="admin" required />
+        </div>
+        <div>
+          <label class="block text-xs text-amber-200/85 mb-1.5">Password</label>
+          <input id="loginPass" type="password" class="amcc-input" placeholder="••••••••" required />
+        </div>
+        <div id="loginError" class="text-xs text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-lg px-3 py-2 hidden"></div>
+        <button type="submit" class="btn-gold w-full py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Sign In to Admin Panel</span>
+        </button>
+        <div class="flex items-center justify-between pt-2 border-t border-amber-500/15 text-[11px] text-amber-200/70">
+          <span>Demo: <strong class="text-amber-300">admin</strong> / <strong class="text-amber-300">amcc2026</strong></span>
+          <button type="button" id="autoFillLoginBtn" class="text-amber-300 underline hover:text-amber-200">Auto-fill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FULL ADMIN PANEL VIEW
+       ========================================================= -->
+  <div id="adminView" class="relative z-20 min-h-screen hidden flex-col bg-gradient-to-br from-[#2a0406] via-[#3c070a] to-[#1e0304]">
+    <!-- Admin Header -->
+    <header class="sticky top-0 z-40 border-b border-amber-500/25 bg-[#220305]/95 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="backToSiteBtn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-rose-900/50 hover:from-amber-500/35 hover:to-rose-800/60 border border-amber-400/45 text-amber-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95 shadow-md">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back to Website</span>
+          </button>
+          <div class="hidden sm:block min-w-0">
+            <div class="font-display text-sm font-bold text-amber-200 truncate">AMCC Live Admin CMS</div>
+            <div id="syncStatusBadge" class="text-[11px] text-emerald-300 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+              <span>Live Instant Sync Active</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="exportBackupBtn" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-amber-500/25 text-amber-100 text-xs flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Backup JSON</span>
+          </button>
+          <button id="adminLogoutBtn" class="px-3 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-800/70 border border-rose-400/30 text-rose-100 text-xs flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Admin Body -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6 flex-1">
+      <!-- Admin Section Nav -->
+      <aside class="lg:w-64 shrink-0">
+        <div id="adminNav" class="glass-panel-static rounded-2xl p-2.5 flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar"></div>
+      </aside>
+      <!-- Admin Workspace -->
+      <section id="adminWorkspace" class="flex-1 min-w-0"></section>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ADMIN EDIT / ADD MODAL (Commits ONLY on "Save Changes")
+       ========================================================= -->
+  <div id="editModal" class="fixed inset-0 z-[80] bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass-panel-static rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden tab-enter">
+      <div class="px-6 py-4 border-b border-amber-500/20 flex items-center justify-between">
+        <h3 id="editModalTitle" class="font-display text-lg font-bold text-amber-200">Edit Item</h3>
+        <button id="closeEditModalBtn" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-amber-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="editModalForm" class="p-6 overflow-y-auto space-y-4 flex-1"></form>
+      <div class="px-6 py-4 border-t border-amber-500/20 bg-black/25 flex items-center justify-end gap-3">
+        <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-amber-100 text-sm">
+          Cancel
+        </button>
+        <button type="button" id="saveEditBtn" class="btn-gold px-5 py-2 rounded-xl text-sm flex items-center gap-2">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Save Changes</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DELETE CONFIRMATION MODAL (No browser confirm())
+       ========================================================= -->
+  <div id="deleteModal" class="fixed inset-0 z-[85] bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass-panel-static rounded-2xl max-w-sm w-full p-6 text-center tab-enter">
+      <div class="w-12 h-12 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-display text-lg font-bold text-amber-100 mb-1">Delete Item?</h3>
+      <p id="deleteModalText" class="text-xs text-amber-100/75 mb-5">This will remove the item from the live website immediately.</p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="cancelDeleteBtn" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-amber-100 text-sm">Cancel</button>
+        <button id="confirmDeleteBtn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm flex items-center gap-1.5">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PHOTO LIGHTBOX MODAL
+       ========================================================= -->
+  <div id="lightboxModal" class="fixed inset-0 z-[85] bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    <button id="closeLightboxBtn" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <div class="max-w-3xl w-full flex flex-col items-center">
+      <img id="lightboxImg" src="" alt="Gallery Photo" class="max-h-[75vh] w-auto rounded-xl shadow-2xl border border-amber-500/30 object-contain" />
+      <div class="mt-4 text-center">
+        <div id="lightboxTitle" class="font-hand text-2xl text-amber-200"></div>
+        <div id="lightboxMeta" class="text-xs text-amber-100/75 mt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. INITIAL GROUNDED DEFAULT DATA FOR ANANDA MAITHREYA CENTRAL COLLEGE
+       ===================================================================== */
+    const DEFAULT_ASSETS = {
+      logo: "assets/amcc-logo.png",
+      hero: "assets/hero-campus.jpg",
+      smartClass: "assets/smart-class.jpg",
+      sportsMeet: "assets/sports-meet.jpg"
+    };
+
+    const DEFAULT_DATA = {
+      school: {
+        name: "Ananda Maithreya Central College",
+        sinhalaName: "ආනන්ද මෛත්‍රිය මධ්‍ය මහා විද්‍යාලය",
+        motto: "Na Bhareyya Naro Daso — Wisdom, Discipline & Excellence",
+        address: "Dehigasthalawa, Balangoda, Rathnapura, Sri Lanka",
+        phone: "+94 45 228 7200",
+        email: "info@amccbalangoda.lk",
+        officeHours: "Monday – Friday: 7:30 AM – 2:30 PM",
+        facebook: "https://facebook.com",
+        youtube: "https://youtube.com",
+        logoUrl: DEFAULT_ASSETS.logo,
+        heroUrl: DEFAULT_ASSETS.hero,
+        principalName: "Principal, Ananda Maithreya Central College",
+        principalTitle: "Principal's Welcome Message",
+        principalMessage: "Welcome to the official digital portal of Ananda Maithreya Central College, Balangoda. Rooted in proud Sabaragamuwa heritage, we nurture confident scholars, disciplined leaders, and compassionate citizens prepared for tomorrow's world. You can edit this message anytime from the Admin Panel.",
+        vision: "To be a beacon of academic excellence, cultural values, and holistic leadership in Sri Lanka.",
+        mission: "Empowering every student through modern education, co-curricular discovery, scientific curiosity, and ethical discipline.",
+        anthem: "සිරිලක රත්නපුරේ බළන්ගොඩ පුරවරේ\nආනන්ද මෛත්‍රිය විදු මවුනි අපේ...\nනැණ ගුණ බල වඩවා ලොව දිනනා දරුවන්\nසදනා විදුහල් මවුනි සදා වඳිමු අපි...\n\n(Edit full official School Anthem lyrics anytime via Admin Panel → School Identity & Logo)",
+        crestMeaning: "The rising golden sun over the Balangoda hills symbolizes enlightenment and new horizons, crowned by the flame of wisdom on a royal maroon shield.",
+        flagMeaning: "Deep Maroon represents courage, heritage, and resilience; Royal Gold signifies wisdom, truth, and academic brilliance.",
+        admissionGuide: "Grade 1 & G.C.E. A/L admissions follow Ministry of Education national circulars. Submit completed application forms along with birth certificate, residence proof, and academic transcripts to the Main Office in Dehigasthalawa, Balangoda."
+      },
+      stats: [
+        { id: "st1", label: "Students Enrolled", value: "2850", suffix: "+" },
+        { id: "st2", label: "Academic Staff", value: "135", suffix: "+" },
+        { id: "st3", label: "Active Societies", value: "28", suffix: "+" },
+        { id: "st4", label: "A/L Subject Streams", value: "5", suffix: "" }
+      ],
+      notices: [
+        { id: "nt1", title: "2026 Third Term Examination Timetable Published", date: "2026-11-18", category: "Exam", details: "All grades from Grade 6 to Grade 13 can view the updated term test schedule in the Academics tab." },
+        { id: "nt2", title: "Annual Inter-House Sports Meet 2026 Registration", date: "2026-11-25", category: "Sports", details: "Track & field trials for all four school houses begin Monday at 2:00 PM on the main playground." },
+        { id: "nt3", title: "G.C.E. A/L New Intake Orientation", date: "2026-12-02", category: "Admissions", details: "Parents and newly selected A/L students are invited to the Main Hall at 8:30 AM." }
+      ],
+      history: [
+        { id: "hs1", year: "Post-1948", title: "Foundation in Balangoda", description: "Established as a premier central college serving the Ratnapura District and Balangoda community." },
+        { id: "hs2", year: "1980s", title: "Expansion of Science & Commerce", description: "Introduced dedicated Advanced Level laboratories, library wing, and regional sports grounds." },
+        { id: "hs3", year: "2020s", title: "Smart Classrooms & Digital Era", description: "Upgraded ICT laboratories, smart classrooms, and modern STEM learning facilities." }
+      ],
+      teachers: [
+        { id: "tc1", name: "Mr. K. Perera", role: "Deputy Principal (Academics)", subject: "Administration & Mathematics", bio: "Over 22 years of dedicated service guiding A/L academic excellence." },
+        { id: "tc2", name: "Mrs. S. Wijesinghe", role: "Sectional Head — Science", subject: "Chemistry & Biology", bio: "Leads the Senior Science Lab and National Olympiad mentoring." },
+        { id: "tc3", name: "Mr. R. Bandara", role: "ICT Coordinator", subject: "Information & Communication Technology", bio: "Advisor to the AMCC ICT Society and robotics initiatives." }
+      ],
+      streams: [
+        { id: "sr1", level: "Primary & Junior", title: "Grades 1 – 9 Foundation", subjects: "Sinhala, English, Mathematics, Science, History, ICT, Aesthetics & Health" },
+        { id: "sr2", level: "G.C.E. O/L", title: "Grades 10 – 11 Ordinary Level", subjects: "Core National Curriculum + Commerce, ICT, Drama, Music, Agriculture" },
+        { id: "sr3", level: "G.C.E. A/L", title: "Physical & Biological Science", subjects: "Combined Maths, Physics, Chemistry, Biology, Agricultural Science" },
+        { id: "sr4", level: "G.C.E. A/L", title: "Commerce, Arts & Technology", subjects: "Accounting, Business Studies, Economics, Engineering Tech, Bio-Systems Tech, ICT" }
+      ],
+      results: [
+        { id: "rs1", exam: "G.C.E. A/L", year: "2025", highlight: "Top District Ranks in Physical Science, Commerce & Technology Streams" },
+        { id: "rs2", exam: "G.C.E. O/L", year: "2025", highlight: "94% Pass Rate with 68+ Students Achieving 9 'A' Distinctions" },
+        { id: "rs3", exam: "Grade 5 Scholarship", year: "2025", highlight: "Outstanding regional pass percentage above district cut-off" }
+      ],
+      facilities: [
+        { id: "fc1", name: "Smart Classrooms & Science Labs", description: "Interactive digital boards, modern Physics, Chemistry, and Biology laboratories.", image: DEFAULT_ASSETS.smartClass },
+        { id: "fc2", name: "Main Athletic Grounds & Pavilion", description: "Full-size cricket pitch, 400m athletics track, netball and volleyball courts.", image: DEFAULT_ASSETS.sportsMeet },
+        { id: "fc3", name: "Central Library & ICT Wing", description: "Over 15,000 volumes, quiet reading halls, and high-speed computer labs.", image: DEFAULT_ASSETS.hero }
+      ],
+      calendar: [
+        { id: "cl1", date: "2026-12-10", event: "Third Term Final Examinations Begin", type: "Exam" },
+        { id: "cl2", date: "2026-12-22", event: "December School Vacation Starts", type: "Holiday" },
+        { id: "cl3", date: "2027-01-04", event: "New Academic Year 2027 Opening Assembly", type: "Event" }
+      ],
+      societies: [
+        { id: "sc1", name: "ICT & Robotics Society", category: "Technology", description: "Web design, coding competitions, and annual tech day exhibitions.", achievements: "Provincial Coding Challenge Finalists" },
+        { id: "sc2", name: "School Media Unit", category: "Media", description: "Official photography, broadcasting, and event announcing team.", achievements: "Best School Media Production Award" },
+        { id: "sc3", name: "Science & Astronomy Club", category: "STEM", description: "Night sky observation camps and national science quiz teams.", achievements: "All-Island Science Quiz Merit" },
+        { id: "sc4", name: "Scouts, Cadets & Environmental Pioneers", category: "Leadership", description: "Outdoor leadership, discipline training, and Balangoda green campus drives.", achievements: "President's Scout & Green School Honours" }
+      ],
+      sports: [
+        { id: "sp1", name: "Annual Inter-House Sports Meet 2026", type: "Sports Meet", houseOrTeam: "All 4 Houses (Vijaya, Gemunu, Parakrama, Tissa)", highlight: "March-past, relay finals & championship trophy ceremony", date: "2026-03-14" },
+        { id: "sp2", name: "First XI Cricket & Athletics", type: "Team Sport", houseOrTeam: "Senior Boys & Girls Squads", highlight: "Ratnapura District Zonal Champions", date: "2026-07-20" },
+        { id: "sp3", name: "Netball, Volleyball & Chess", type: "Indoor & Court", houseOrTeam: "Under-15 to Under-20 Divisions", highlight: "Provincial Tournament Runners-up", date: "2026-09-08" }
+      ],
+      prefects: [
+        { id: "pf1", name: "Head Prefect (Boys)", position: "Senior Prefects' Guild", year: "2026" },
+        { id: "pf2", name: "Head Prefect (Girls)", position: "Senior Prefects' Guild", year: "2026" },
+        { id: "pf3", name: "Deputy Head Prefects", position: "Discipline & Student Welfare", year: "2026" }
+      ],
+      downloads: [
+        { id: "dl1", title: "Grade 1 Admission Application Form (PDF)", category: "Admissions", url: "https://moe.gov.lk", size: "420 KB" },
+        { id: "dl2", title: "G.C.E. A/L Stream Selection Form", category: "Admissions", url: "https://moe.gov.lk", size: "380 KB" },
+        { id: "dl3", title: "Past Papers Archive — O/L & A/L", category: "Past Papers", url: "https://nie.lk", size: "4.8 MB" },
+        { id: "dl4", title: "AMCC Student Code of Conduct", category: "Handbook", url: "https://moe.gov.lk", size: "510 KB" }
+      ],
+      gallery: [
+        { id: "gl1", title: "Golden Morning at AMCC Campus", batch: "Campus Heritage", date: "12 Oct 2026", category: "Campus", image: DEFAULT_ASSETS.hero },
+        { id: "gl2", title: "Annual Inter-House Sports Meet", batch: "2026 Sports", date: "14 Mar 2026", category: "Sports Meet", image: DEFAULT_ASSETS.sportsMeet },
+        { id: "gl3", title: "Smart Classroom & Science Lab", batch: "2026 A/L", date: "25 Oct 2026", category: "Academics", image: DEFAULT_ASSETS.smartClass }
+      ],
+      inquiries: [],
+      settings: {
+        adminUser: "admin",
+        adminPass: "amcc2026",
+        gasUrl: ""
+      }
+    };
+
+    const STORAGE_KEY = "amcc_portal_data_v1";
+    const IDB_NAME = "AMCC_Gallery_DB";
+    const IDB_STORE = "photos";
+    let syncChannel = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        syncChannel = new BroadcastChannel("amcc_live_sync");
+      }
+    } catch (e) {}
+
+    /* =====================================================================
+       2. INDEXEDDB FOR UNLIMITED / HIGH-VOLUME GALLERY PHOTOS
+       ===================================================================== */
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+              req.result.createObjectStore(IDB_STORE, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (err) { reject(err); }
+      });
+    }
+
+    async function savePhotosToIDB(gallery) {
+      try {
+        const db = await openPhotoDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        store.clear();
+        gallery.forEach(item => store.put(item));
+      } catch (e) {}
+    }
+
+    async function loadPhotosFromIDB() {
+      try {
+        const db = await openPhotoDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      } catch (e) { return []; }
+    }
+
+    /* =====================================================================
+       3. APP STATE & PERSISTENCE (WITH OPTIONAL GOOGLE SHEETS LIVE SYNC)
+       ===================================================================== */
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    let appData = cloneDefault();
+    let currentTab = "home";
+    let currentAdminTab = "identity";
+    let isAdminLoggedIn = false;
+    let galleryCategory = "All";
+    let galleryVisibleCount = 9;
+    let leafletMap = null;
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appData = {
+            ...cloneDefault(),
+            ...parsed,
+            school: { ...DEFAULT_DATA.school, ...(parsed.school || {}) },
+            settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) }
+          };
+        }
+      } catch (e) {}
+    }
+
+    async function hydrateGalleryFromIDB() {
+      const idbPhotos = await loadPhotosFromIDB();
+      if (idbPhotos && idbPhotos.length > 0) {
+        appData.gallery = idbPhotos;
+        renderCurrentView();
+      }
+    }
+
+    async function persistData(broadcast = true) {
+      // Save gallery in IndexedDB for massive photo capacity
+      await savePhotosToIDB(appData.gallery);
+      // Save lightweight JSON in localStorage (strip huge uploaded base64 if needed to avoid 5MB quota)
+      try {
+        const liteGallery = appData.gallery.slice(0, 20);
+        const payload = { ...appData, gallery: liteGallery };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        try {
+          const metaOnly = { ...appData, gallery: [] };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(metaOnly));
+        } catch (err) {}
+      }
+      if (broadcast && syncChannel) {
+        try { syncChannel.postMessage({ type: "DATA_UPDATED", timestamp: Date.now() }); } catch (e) {}
+      }
+      // Push to Google Sheets Apps Script if configured
+      if (appData.settings && appData.settings.gasUrl && appData.settings.gasUrl.startsWith("https://")) {
+        syncToGoogleSheets(appData);
+      }
+    }
+
+    
+    async function loadFromGoogleSheetsIfConfigured() {
+      const url = appData.settings && appData.settings.gasUrl;
+      if (!url || !url.startsWith("https://")) return;
+      try {
+        const res = await fetch(url + "?action=getAll");
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && remote.school) {
+          appData = { ...appData, ...remote, settings: { ...appData.settings, ...(remote.settings || {}), gasUrl: url } };
+          renderBrandAssets();
+          renderCurrentView();
+        }
+      } catch (e) {}
+    }
+
+    async function syncToGoogleSheets(data) {
+      const badge = document.getElementById("syncStatusBadge");
+      try {
+        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block animate-ping"></span><span>Syncing to Google Sheets...</span>`;
+        await fetch(data.settings.gasUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "saveAll", payload: data })
+        });
+        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>Synced to Google Sheets</span>`;
+      } catch (e) {
+        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>Local Live Sync Active</span>`;
+      }
+    }
+
+    if (syncChannel) {
+      syncChannel.onmessage = async (ev) => {
+        if (ev.data && ev.data.type === "DATA_UPDATED") {
+          loadInitialData();
+          await hydrateGalleryFromIDB();
+      await loadFromGoogleSheetsIfConfigured();
+          renderBrandAssets();
+          renderCurrentView();
+        }
+      };
+    }
+
+    /* =====================================================================
+       4. FALLING PETALS ENGINE (Rose Pink, Dark Burgundy & Gold — Image 8)
+       ===================================================================== */
+    let petalsRunning = true;
+    let petalRafId = null;
+
+    function initFallingPetals() {
+      const canvas = document.getElementById("petalCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W;
+        canvas.height = H;
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      const colors = [
+        "rgba(244, 167, 185, 0.88)", // soft rose pink
+        "rgba(250, 212, 222, 0.82)", // blush pink
+        "rgba(32, 6, 9, 0.85)",      // dark obsidian petal
+        "rgba(58, 10, 16, 0.85)",    // deep burgundy dark petal
+        "rgba(235, 184, 82, 0.72)",  // gold shimmer petal
+        "rgba(218, 120, 145, 0.80)"  // dusty rose
+      ];
+
+      const count = Math.min(46, Math.max(26, Math.floor(W / 32)));
+      const petals = Array.from({ length: count }, () => createPetal(W, H, colors, true));
+
+      function createPetal(w, h, palette, randomY) {
+        return {
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : -20 - Math.random() * 60,
+          size: 4 + Math.random() * 7.5,
+          speedY: 0.65 + Math.random() * 1.35,
+          speedX: -0.35 + Math.random() * 0.7,
+          swayAmp: 0.4 + Math.random() * 1.2,
+          swayFreq: 0.008 + Math.random() * 0.018,
+          angle: Math.random() * Math.PI * 2,
+          spin: (-0.025 + Math.random() * 0.05),
+          flip: Math.random() * Math.PI,
+          flipSpeed: 0.02 + Math.random() * 0.035,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          phase: Math.random() * 100
+        };
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        if (petalsRunning) {
+          for (let i = 0; i < petals.length; i++) {
+            const p = petals[i];
+            p.y += p.speedY;
+            p.x += p.speedX + Math.sin(p.y * p.swayFreq + p.phase) * p.swayAmp;
+            p.angle += p.spin;
+            p.flip += p.flipSpeed;
+
+            if (p.y > H + 24) {
+              petals[i] = createPetal(W, H, colors, false);
+              continue;
+            }
+            if (p.x < -30) p.x = W + 20;
+            if (p.x > W + 30) p.x = -20;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.scale(1, Math.cos(p.flip) * 0.7 + 0.35);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size);
+            ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.4, p.size * 0.7, p.size * 0.8, 0, p.size);
+            ctx.bezierCurveTo(-p.size * 0.7, p.size * 0.8, -p.size * 0.9, -p.size * 0.4, 0, -p.size);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        petalRafId = requestAnimationFrame(draw);
+      }
+
+      if (petalRafId) cancelAnimationFrame(petalRafId);
+      draw();
+    }
+
+    /* =====================================================================
+       5. HELPERS & TOASTS
+       ===================================================================== */
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function uid(prefix = "id") {
+      return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const bg = type === "error"
+        ? "bg-rose-950/95 border-rose-400/50 text-rose-100"
+        : "bg-[#380608]/95 border-amber-400/50 text-amber-100";
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm flex items-center gap-2.5 backdrop-blur-xl tab-enter ${bg}`;
+      el.innerHTML = `<i data-lucide="${type === "error" ? "alert-circle" : "check-circle-2"}" class="w-4 h-4 ${type === "error" ? "text-rose-400" : "text-amber-400"} shrink-0"></i><span>${esc(msg)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.35s ease";
+        setTimeout(() => el.remove(), 350);
+      }, 3000);
+    }
+
+    function compressImageFile(file, maxWidth = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) {
+              h = Math.round(h * (maxWidth / w));
+              w = maxWidth;
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       6. NAVIGATION TABS (7 TABS — BOTH BOTTOM BAR & LEFT 3-LINE DRAWER)
+       ===================================================================== */
+    const NAV_TABS = [
+      { id: "home", label: "Home", si: "මුල් පිටුව", icon: "home" },
+      { id: "about", label: "About Us", si: "පාසල පිළිබඳව", icon: "landmark" },
+      { id: "academics", label: "Academics", si: "අධ්‍යයන අංශය", icon: "graduation-cap" },
+      { id: "cocurricular", label: "Co-Curricular", si: "විෂය බාහිර", icon: "trophy" },
+      { id: "admissions", label: "Admissions", si: "ඇතුළත් කිරීම", icon: "file-down" },
+      { id: "gallery", label: "News & Gallery", si: "පුවත් සහ ඡායාරූප", icon: "images" },
+      { id: "contact", label: "Contact Us", si: "සම්බන්ධ වීමට", icon: "map-pin" }
+    ];
+
+    function renderNavigation() {
+      const bottomNav = document.getElementById("bottomNav");
+      const drawerList = document.getElementById("drawerNavList");
+      const footerLinks = document.getElementById("footerQuickLinks");
+
+      bottomNav.innerHTML = NAV_TABS.map(t => `
+        <button data-tab="${t.id}" class="dock-tab px-3 py-2 rounded-xl border border-transparent text-xs font-medium flex items-center gap-1.5 ${currentTab === t.id ? "active" : "text-amber-100/75 hover:text-amber-200 hover:bg-white/5"}">
+          <i data-lucide="${t.icon}" class="w-4 h-4 shrink-0"></i>
+          <span>${t.label}</span>
+        </button>
+      `).join("");
+
+      drawerList.innerHTML = NAV_TABS.map(t => `
+        <button data-tab="${t.id}" class="w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-left transition ${currentTab === t.id ? "bg-amber-500/20 border border-amber-400/40 text-amber-300 font-semibold" : "text-amber-100/80 hover:bg-white/5"}">
+          <span class="flex items-center gap-3">
+            <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+            <span class="text-sm">${t.label}</span>
+          </span>
+          <span class="text-[11px] opacity-65">${t.si}</span>
+        </button>
+      `).join("");
+
+      footerLinks.innerHTML = NAV_TABS.map(t => `
+        <button data-tab="${t.id}" class="text-left hover:text-amber-300 transition flex items-center gap-1.5">
+          <i data-lucide="chevron-right" class="w-3 h-3 text-amber-500"></i>
+          <span>${t.label}</span>
+        </button>
+      `).join("");
+
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          switchTab(btn.getAttribute("data-tab"));
+          closeDrawer();
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBrandAssets() {
+      const s = appData.school;
+      ["preloaderLogo", "headerLogo", "drawerLogo", "footerLogo", "loginLogo"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.src = s.logoUrl || DEFAULT_ASSETS.logo;
+      });
+      document.getElementById("headerSchoolName").textContent = s.name;
+      document.getElementById("footerSchoolName").textContent = s.name;
+      document.getElementById("footerMotto").textContent = s.motto;
+      document.getElementById("footerAddress").textContent = s.address;
+      document.getElementById("footerSocialLinks").innerHTML = `
+        <a href="${esc(s.facebook || '#')}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-amber-500/20 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-1.5">
+          <i data-lucide="facebook" class="w-3.5 h-3.5"></i> Facebook
+        </a>
+        <a href="${esc(s.youtube || '#')}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-amber-500/20 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-1.5">
+          <i data-lucide="youtube" class="w-3.5 h-3.5"></i> YouTube
+        </a>
+      `;
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      renderNavigation();
+      renderSiteContent();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* =====================================================================
+       7. PUBLIC MEMBER SITE TAB RENDERERS
+       ===================================================================== */
+    function renderSiteContent() {
+      const main = document.getElementById("siteMain");
+      if (leafletMap) {
+        try { leafletMap.remove(); } catch (e) {}
+        leafletMap = null;
+      }
+
+      if (currentTab === "home") main.innerHTML = buildHomeTab();
+      else if (currentTab === "about") main.innerHTML = buildAboutTab();
+      else if (currentTab === "academics") main.innerHTML = buildAcademicsTab();
+      else if (currentTab === "cocurricular") main.innerHTML = buildCoCurricularTab();
+      else if (currentTab === "admissions") main.innerHTML = buildAdmissionsTab();
+      else if (currentTab === "gallery") main.innerHTML = buildGalleryTab();
+      else if (currentTab === "contact") main.innerHTML = buildContactTab();
+
+      if (window.lucide) lucide.createIcons();
+      attachTabInteractions();
+    }
+
+    function buildHomeTab() {
+      const s = appData.school;
+      return `
+        <div class="space-y-10 tab-enter">
+          <!-- Hero Section -->
+          <section class="relative rounded-3xl overflow-hidden border border-amber-500/30 shadow-2xl min-h-[430px] sm:min-h-[490px] flex items-center">
+            <img src="${esc(s.heroUrl || DEFAULT_ASSETS.hero)}" alt="Campus" class="absolute inset-0 w-full h-full object-cover scale-105" />
+            <div class="absolute inset-0 bg-gradient-to-r from-[#240405]/95 via-[#490709]/80 to-[#290505]/60"></div>
+            <div class="relative z-10 p-6 sm:p-12 max-w-3xl">
+              <div class="flex items-center gap-4 mb-5">
+                <img src="${esc(s.logoUrl || DEFAULT_ASSETS.logo)}" alt="AMCC Crest" class="h-20 sm:h-24 w-auto animate-crest" />
+                <div>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold uppercase tracking-widest mb-2">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i> National Central College
+                  </span>
+                  <div class="text-xs sm:text-sm text-amber-200/85">${esc(s.sinhalaName)}</div>
+                </div>
+              </div>
+              <h1 class="font-display text-3xl sm:text-5xl font-extrabold text-amber-50 leading-tight drop-shadow-lg">
+                ${esc(s.name)}
+              </h1>
+              <p class="mt-3 text-sm sm:text-base text-amber-200/90 italic font-medium">${esc(s.motto)}</p>
+              <p class="mt-2 text-xs sm:text-sm text-amber-100/75 flex items-center gap-1.5">
+                <i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <span>${esc(s.address)}</span>
+              </p>
+              <div class="mt-7 flex flex-wrap gap-3">
+                <button data-goto="about" class="btn-gold px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                  <span>Explore Our Heritage</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+                <button data-goto="gallery" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-400/35 text-amber-100 text-sm font-medium flex items-center gap-2 backdrop-blur-md transition">
+                  <i data-lucide="camera" class="w-4 h-4 text-pink-300"></i>
+                  <span>Memory Gallery</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Key Stats -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${appData.stats.map(st => `
+              <div class="glass-card rounded-2xl p-5 text-center">
+                <div class="font-display text-3xl sm:text-4xl font-extrabold text-amber-300 stat-counter" data-target="${esc(st.value)}" data-suffix="${esc(st.suffix)}">
+                  ${esc(st.value)}${esc(st.suffix)}
+                </div>
+                <div class="mt-1.5 text-xs sm:text-sm text-amber-100/80 font-medium">${esc(st.label)}</div>
+              </div>
+            `).join("")}
+          </section>
+
+          <!-- Principal's Message & Latest Notices -->
+          <section class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <div class="lg:col-span-3 glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <div class="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-amber-400 font-semibold mb-3">
+                  <i data-lucide="quote" class="w-4 h-4"></i>
+                  <span>${esc(s.principalTitle)}</span>
+                </div>
+                <p class="text-sm sm:text-base text-amber-50/90 leading-relaxed whitespace-pre-line">
+                  ${esc(s.principalMessage)}
+                </p>
+              </div>
+              <div class="mt-6 pt-4 border-t border-amber-500/20 flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+                  <i data-lucide="user-check" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="font-semibold text-sm text-amber-200">${esc(s.principalName)}</div>
+                  <div class="text-xs text-amber-100/65">${esc(s.name)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 glass-card rounded-3xl p-6 flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-display text-lg font-bold text-amber-200 flex items-center gap-2">
+                  <i data-lucide="bell-ring" class="w-5 h-5 text-amber-400"></i>
+                  <span>Latest Notices</span>
+                </h2>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">${appData.notices.length} Active</span>
+              </div>
+              <div class="space-y-3 flex-1">
+                ${appData.notices.map(n => `
+                  <div class="p-3.5 rounded-2xl bg-black/25 border border-amber-500/15 hover:border-amber-400/40 transition">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-900/70 text-amber-300 border border-amber-500/25">${esc(n.category)}</span>
+                      <span class="text-[11px] text-amber-200/65">${esc(n.date)}</span>
+                    </div>
+                    <h3 class="font-semibold text-sm text-amber-100">${esc(n.title)}</h3>
+                    <p class="text-xs text-amber-100/70 mt-1">${esc(n.details)}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function buildAboutTab() {
+      const s = appData.school;
+      return `
+        <div class="space-y-8 tab-enter">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">About Our Alma Mater</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-amber-100 mt-1">Vision, Heritage & Staff</h1>
+          </div>
+
+          <!-- Vision & Mission -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="glass-card rounded-3xl p-6">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/35 flex items-center justify-center text-amber-300 mb-4">
+                <i data-lucide="eye" class="w-5 h-5"></i>
+              </div>
+              <h2 class="font-display text-xl font-bold text-amber-200 mb-2">Our Vision</h2>
+              <p class="text-sm text-amber-100/85 leading-relaxed">${esc(s.vision)}</p>
+            </div>
+            <div class="glass-card rounded-3xl p-6">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/35 flex items-center justify-center text-amber-300 mb-4">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+              </div>
+              <h2 class="font-display text-xl font-bold text-amber-200 mb-2">Our Mission</h2>
+              <p class="text-sm text-amber-100/85 leading-relaxed">${esc(s.mission)}</p>
+            </div>
+          </div>
+
+          <!-- School Identity: Anthem, Crest & Flag -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-7">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-display text-xl font-bold text-amber-200 flex items-center gap-2">
+                  <i data-lucide="music" class="w-5 h-5 text-amber-400"></i>
+                  <span>School Anthem (පාසල් ගීතය)</span>
+                </h2>
+                <button id="copyAnthemBtn" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-amber-500/20 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                </button>
+              </div>
+              <div class="p-5 rounded-2xl bg-black/30 border border-amber-500/20 text-sm text-amber-50/90 leading-loose whitespace-pre-line font-medium">
+                ${esc(s.anthem)}
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <img src="${esc(s.logoUrl || DEFAULT_ASSETS.logo)}" alt="School Crest" class="h-24 w-auto animate-crest shrink-0" />
+                <div>
+                  <h2 class="font-display text-xl font-bold text-amber-200">Crest & Flag Identity</h2>
+                  <p class="text-xs text-amber-300/80 mt-1">Official Heraldry of AMCC</p>
+                </div>
+              </div>
+              <div class="space-y-3 text-sm text-amber-100/85">
+                <div class="p-3.5 rounded-xl bg-black/25 border border-amber-500/15">
+                  <strong class="text-amber-300 block text-xs uppercase tracking-wider mb-1">Crest Symbolism</strong>
+                  ${esc(s.crestMeaning)}
+                </div>
+                <div class="p-3.5 rounded-xl bg-black/25 border border-amber-500/15">
+                  <strong class="text-amber-300 block text-xs uppercase tracking-wider mb-1">School Colors & Flag</strong>
+                  ${esc(s.flagMeaning)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- History Timeline -->
+          <div class="glass-card rounded-3xl p-6 sm:p-8">
+            <h2 class="font-display text-xl font-bold text-amber-200 mb-5 flex items-center gap-2">
+              <i data-lucide="history" class="w-5 h-5 text-amber-400"></i>
+              <span>History & Key Milestones</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${appData.history.map(h => `
+                <div class="p-4 rounded-2xl bg-black/25 border border-amber-500/20">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold mb-2">${esc(h.year)}</span>
+                  <h3 class="font-semibold text-amber-100 text-base">${esc(h.title)}</h3>
+                  <p class="text-xs text-amber-100/75 mt-1.5 leading-relaxed">${esc(h.description)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Administration & Teachers -->
+          <div>
+            <h2 class="font-display text-2xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-amber-400"></i>
+              <span>Administration & Academic Staff</span>
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${appData.teachers.map(t => `
+                <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/25 to-rose-900/60 border border-amber-400/35 flex items-center justify-center text-amber-300 font-display font-bold text-lg shrink-0">
+                    ${esc((t.name || "T").slice(0, 2).toUpperCase())}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-amber-100 text-base">${esc(t.name)}</h3>
+                    <div class="text-xs text-amber-400 font-medium">${esc(t.role)}</div>
+                    <div class="text-[11px] text-pink-200/80 mt-0.5">${esc(t.subject)}</div>
+                    <p class="text-xs text-amber-100/75 mt-2 leading-relaxed">${esc(t.bio)}</p>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildAcademicsTab() {
+      return `
+        <div class="space-y-8 tab-enter">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">Academic Excellence</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-amber-100 mt-1">Streams, Results & Facilities</h1>
+          </div>
+
+          <!-- Streams -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${appData.streams.map(st => `
+              <div class="glass-card rounded-2xl p-5">
+                <span class="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">${esc(st.level)}</span>
+                <h3 class="font-display text-lg font-bold text-amber-100 mt-2.5">${esc(st.title)}</h3>
+                <p class="text-xs sm:text-sm text-amber-100/80 mt-1.5 leading-relaxed">${esc(st.subjects)}</p>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Exam Achievements -->
+          <div class="glass-card rounded-3xl p-6 sm:p-7">
+            <h2 class="font-display text-xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="medal" class="w-5 h-5 text-amber-400"></i>
+              <span>National Examination Achievements</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${appData.results.map(r => `
+                <div class="p-4 rounded-2xl bg-black/25 border border-amber-500/20">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-amber-300 text-sm">${esc(r.exam)}</span>
+                    <span class="text-xs text-amber-200/70">${esc(r.year)}</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-amber-100/85">${esc(r.highlight)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Facilities -->
+          <div>
+            <h2 class="font-display text-2xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="cpu" class="w-5 h-5 text-amber-400"></i>
+              <span>Campus Facilities & Smart Classrooms</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${appData.facilities.map(f => `
+                <div class="glass-card rounded-2xl overflow-hidden flex flex-col">
+                  <img src="${esc(f.image || DEFAULT_ASSETS.smartClass)}" alt="${esc(f.name)}" class="w-full h-44 object-cover" />
+                  <div class="p-5 flex-1">
+                    <h3 class="font-bold text-amber-100 text-base">${esc(f.name)}</h3>
+                    <p class="text-xs text-amber-100/75 mt-1.5 leading-relaxed">${esc(f.description)}</p>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Academic Calendar -->
+          <div class="glass-card rounded-3xl p-6">
+            <h2 class="font-display text-xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="calendar-days" class="w-5 h-5 text-amber-400"></i>
+              <span>Academic Calendar & Term Schedule</span>
+            </h2>
+            <div class="space-y-2.5">
+              ${appData.calendar.map(c => `
+                <div class="p-3.5 rounded-xl bg-black/25 border border-amber-500/15 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-mono font-semibold">${esc(c.date)}</span>
+                    <span class="text-sm text-amber-100 font-medium">${esc(c.event)}</span>
+                  </div>
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-900/70 text-amber-200 border border-amber-500/25">${esc(c.type)}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildCoCurricularTab() {
+      return `
+        <div class="space-y-8 tab-enter">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">Beyond The Classroom</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-amber-100 mt-1">Societies, Sports Meet & Leadership</h1>
+          </div>
+
+          <!-- Sports Meet & Athletics Banner -->
+          <div class="relative rounded-3xl overflow-hidden border border-amber-500/30 shadow-xl">
+            <img src="${esc(DEFAULT_ASSETS.sportsMeet)}" alt="AMCC Sports Meet" class="w-full h-56 sm:h-64 object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#240405] via-[#380608]/55 to-transparent flex items-end p-6">
+              <div>
+                <span class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-semibold">Sports & Inter-House Championships</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-50 mt-2">Sports Meet & Athletic Pride</h2>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sports & Sports Meet Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${appData.sports.map(sp => `
+              <div class="glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">${esc(sp.type)}</span>
+                  <span class="text-[11px] text-amber-200/65">${esc(sp.date)}</span>
+                </div>
+                <h3 class="font-bold text-amber-100 text-base">${esc(sp.name)}</h3>
+                <div class="text-xs text-pink-200/85 mt-1">${esc(sp.houseOrTeam)}</div>
+                <p class="text-xs text-amber-100/75 mt-2 leading-relaxed">${esc(sp.highlight)}</p>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Clubs & Societies -->
+          <div>
+            <h2 class="font-display text-2xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i>
+              <span>Clubs, Societies & Achievements</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${appData.societies.map(sc => `
+                <div class="glass-card rounded-2xl p-5">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <h3 class="font-bold text-amber-100 text-base">${esc(sc.name)}</h3>
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-900/70 text-amber-300 border border-amber-500/25">${esc(sc.category)}</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-amber-100/80">${esc(sc.description)}</p>
+                  ${sc.achievements ? `<div class="mt-3 pt-2.5 border-t border-amber-500/15 text-xs text-amber-300 flex items-center gap-1.5"><i data-lucide="trophy" class="w-3.5 h-3.5 shrink-0"></i><span>${esc(sc.achievements)}</span></div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Prefects' Guild -->
+          <div class="glass-card rounded-3xl p-6">
+            <h2 class="font-display text-xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="shield" class="w-5 h-5 text-amber-400"></i>
+              <span>Prefects' Guild</span>
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${appData.prefects.map(p => `
+                <div class="p-4 rounded-2xl bg-black/25 border border-amber-500/20 text-center">
+                  <div class="font-bold text-amber-100">${esc(p.name)}</div>
+                  <div class="text-xs text-amber-300 mt-1">${esc(p.position)}</div>
+                  <div class="text-[11px] text-amber-100/60 mt-1">Term ${esc(p.year)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildAdmissionsTab() {
+      return `
+        <div class="space-y-8 tab-enter">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">Join AMCC</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-amber-100 mt-1">Admissions & Downloads</h1>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 sm:p-8">
+            <h2 class="font-display text-xl font-bold text-amber-200 mb-3 flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-5 h-5 text-amber-400"></i>
+              <span>Grade 1 & G.C.E. A/L Admission Guidelines</span>
+            </h2>
+            <p class="text-sm sm:text-base text-amber-100/85 leading-relaxed whitespace-pre-line">${esc(appData.school.admissionGuide)}</p>
+          </div>
+
+          <div>
+            <h2 class="font-display text-2xl font-bold text-amber-200 mb-4 flex items-center gap-2">
+              <i data-lucide="file-text" class="w-5 h-5 text-amber-400"></i>
+              <span>Official Forms, Past Papers & PDFs</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${appData.downloads.map(d => `
+                <div class="glass-card rounded-2xl p-5 flex items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">${esc(d.category)}</span>
+                    <h3 class="font-semibold text-amber-100 text-sm sm:text-base mt-1.5">${esc(d.title)}</h3>
+                    <div class="text-xs text-amber-200/65 mt-0.5">${esc(d.size)}</div>
+                  </div>
+                  <a href="${esc(d.url)}" target="_blank" rel="noopener" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download</span>
+                  </a>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildGalleryTab() {
+      const categories = ["All", ...Array.from(new Set(appData.gallery.map(g => g.category).filter(Boolean)))];
+      const filtered = galleryCategory === "All"
+        ? appData.gallery
+        : appData.gallery.filter(g => g.category === galleryCategory);
+      const visible = filtered.slice(0, galleryVisibleCount);
+      const hasMore = filtered.length > visible.length;
+
+      return `
+        <div class="space-y-8 tab-enter">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">Moments That Last Forever</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-amber-100 mt-1">News & Polaroid Memory Wall</h1>
+            <p class="text-xs sm:text-sm text-amber-200/75 mt-2">Showing ${visible.length} of ${filtered.length} school memories — upload hundreds of photos seamlessly from Admin Panel.</p>
+          </div>
+
+          <!-- Category Pills -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${categories.map(cat => `
+              <button data-gcat="${esc(cat)}" class="px-4 py-1.5 rounded-full text-xs font-medium border transition ${galleryCategory === cat ? "bg-amber-400 text-[#290505] border-amber-300 font-bold" : "bg-white/5 text-amber-100/80 border-amber-500/25 hover:bg-white/10"}">
+                ${esc(cat)}
+              </button>
+            `).join("")}
+          </div>
+
+          <!-- Polaroid Wall matching Image 8 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 pt-4">
+            ${visible.map(g => `
+              <article data-lightbox="${esc(g.id)}" class="polaroid-card cursor-pointer">
+                <div class="polaroid-tape"></div>
+                <div class="aspect-[4/3] overflow-hidden bg-stone-200 rounded-sm">
+                  <img src="${esc(g.image)}" alt="${esc(g.title)}" loading="lazy" class="w-full h-full object-cover" />
+                </div>
+                <div class="mt-3 text-center">
+                  <div class="font-hand text-2xl text-[#2a3b7a] leading-tight">— ${esc(g.title)}</div>
+                  <div class="mt-3 pt-2.5 border-t border-dashed border-stone-300 flex items-center justify-between text-xs">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#f8e7e7] text-[#6c0c0e] font-semibold">${esc(g.batch || g.category)}</span>
+                    <span class="text-stone-500">${esc(g.date)}</span>
+                  </div>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+
+          ${hasMore ? `
+            <div class="text-center pt-4">
+              <button id="loadMoreGalleryBtn" class="px-8 py-3 rounded-full bg-white/5 hover:bg-amber-500/15 border border-amber-300/45 text-amber-100 text-xs sm:text-sm tracking-[0.22em] uppercase font-semibold transition">
+                LOAD MORE MEMORIES (${filtered.length - visible.length} MORE)
+              </button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function buildContactTab() {
+      const s = appData.school;
+      return `
+        <div class="space-y-8 tab-enter">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">Get In Touch</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-amber-100 mt-1">Contact Us</h1>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Info & Map -->
+            <div class="space-y-5">
+              <div class="glass-card rounded-3xl p-6 space-y-4">
+                <div class="flex items-start gap-3">
+                  <i data-lucide="map-pin" class="w-5 h-5 text-amber-400 mt-0.5 shrink-0"></i>
+                  <div>
+                    <div class="text-xs text-amber-300 uppercase tracking-wider font-semibold">Address</div>
+                    <div class="text-sm text-amber-100 mt-0.5">${esc(s.address)}</div>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <i data-lucide="phone" class="w-5 h-5 text-amber-400 mt-0.5 shrink-0"></i>
+                  <div>
+                    <div class="text-xs text-amber-300 uppercase tracking-wider font-semibold">Telephone</div>
+                    <div class="text-sm text-amber-100 mt-0.5">${esc(s.phone)}</div>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <i data-lucide="mail" class="w-5 h-5 text-amber-400 mt-0.5 shrink-0"></i>
+                  <div>
+                    <div class="text-xs text-amber-300 uppercase tracking-wider font-semibold">Official Email</div>
+                    <div class="text-sm text-amber-100 mt-0.5">${esc(s.email)}</div>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <i data-lucide="clock" class="w-5 h-5 text-amber-400 mt-0.5 shrink-0"></i>
+                  <div>
+                    <div class="text-xs text-amber-300 uppercase tracking-wider font-semibold">Office Hours</div>
+                    <div class="text-sm text-amber-100 mt-0.5">${esc(s.officeHours)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Map -->
+              <div class="glass-panel-static rounded-3xl overflow-hidden p-3">
+                <div id="schoolMap" style="height: 270px; width: 100%;" class="rounded-2xl overflow-hidden z-10"></div>
+                <div class="mt-2.5 flex items-center justify-between px-1">
+                  <span class="text-xs text-amber-200/75">Balangoda · Ratnapura District</span>
+                  <a href="https://maps.google.com/?q=6.648,80.708" target="_blank" rel="noopener" class="text-xs text-amber-300 hover:underline flex items-center gap-1">
+                    <span>Open in Google Maps</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8">
+              <h2 class="font-display text-xl font-bold text-amber-200 mb-1">Send a Message</h2>
+              <p class="text-xs text-amber-100/70 mb-5">For parents, past pupils (OSA), and inquiries. Messages appear directly in the Admin Inbox.</p>
+              <form id="contactForm" class="space-y-4">
+                <div>
+                  <label class="block text-xs text-amber-200/85 mb-1">Your Name</label>
+                  <input id="cfName" type="text" class="amcc-input" placeholder="Full name" required />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-amber-200/85 mb-1">Email or Phone</label>
+                    <input id="cfEmail" type="text" class="amcc-input" placeholder="you@example.com" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-amber-200/85 mb-1">I am a...</label>
+                    <select id="cfRole" class="amcc-input">
+                      <option value="Parent">Parent / Guardian</option>
+                      <option value="Past Pupil">Past Pupil (OSA)</option>
+                      <option value="Student">Student</option>
+                      <option value="Visitor">Well-wisher / Visitor</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs text-amber-200/85 mb-1">Message</label>
+                  <textarea id="cfMessage" rows="4" class="amcc-input" placeholder="Write your message here..." required></textarea>
+                </div>
+                <button type="submit" class="btn-gold w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span>Send Message</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachTabInteractions() {
+      document.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-goto")));
+      });
+
+      const copyBtn = document.getElementById("copyAnthemBtn");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", () => {
+          const text = appData.school.anthem || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast("School Anthem copied!"));
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            showToast("School Anthem copied!");
+          }
+        });
+      }
+
+      document.querySelectorAll("[data-gcat]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          galleryCategory = btn.getAttribute("data-gcat");
+          galleryVisibleCount = 9;
+          renderSiteContent();
+        });
+      });
+
+      const loadMoreBtn = document.getElementById("loadMoreGalleryBtn");
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener("click", () => {
+          galleryVisibleCount += 9;
+          renderSiteContent();
+        });
+      }
+
+      document.querySelectorAll("[data-lightbox]").forEach(card => {
+        card.addEventListener("click", () => {
+          const id = card.getAttribute("data-lightbox");
+          const item = appData.gallery.find(g => g.id === id);
+          if (!item) return;
+          document.getElementById("lightboxImg").src = item.image;
+          document.getElementById("lightboxTitle").textContent = item.title;
+          document.getElementById("lightboxMeta").textContent = `${item.batch || item.category} · ${item.date}`;
+          const lb = document.getElementById("lightboxModal");
+          lb.classList.remove("hidden");
+          lb.classList.add("flex");
+        });
+      });
+
+      // Contact Map
+      const mapEl = document.getElementById("schoolMap");
+      if (mapEl && window.L) {
+        try {
+          leafletMap = L.map("schoolMap").setView([6.648, 80.708], 14);
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+            attribution: "Tiles &copy; Esri"
+          }).addTo(leafletMap);
+          L.marker([6.648, 80.708]).addTo(leafletMap)
+            .bindPopup(`<b>${esc(appData.school.name)}</b><br>${esc(appData.school.address)}`)
+            .openPopup();
+        } catch (e) {}
+      }
+
+      // Contact Form
+      const cf = document.getElementById("contactForm");
+      if (cf) {
+        cf.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          appData.inquiries.unshift({
+            id: uid("inq"),
+            name: document.getElementById("cfName").value.trim(),
+            email: document.getElementById("cfEmail").value.trim(),
+            role: document.getElementById("cfRole").value,
+            message: document.getElementById("cfMessage").value.trim(),
+            date: new Date().toISOString().slice(0, 10)
+          });
+          await persistData();
+          cf.reset();
+          showToast("Message sent! Viewable in Admin Panel → Contact & Inbox.");
+        });
+      }
+    }
+
+    /* =====================================================================
+       8. ADMIN PANEL (PENCIL EDIT, TRASH DELETE, EXPLICIT SAVE, BULK UPLOAD)
+       ===================================================================== */
+    const ADMIN_TABS = [
+      { id: "identity", label: "Identity, Logo & Anthem", icon: "landmark" },
+      { id: "stats_notices", label: "Stats & Notices", icon: "bell" },
+      { id: "teachers", label: "History & Teachers", icon: "users" },
+      { id: "academics", label: "Academics & Calendar", icon: "graduation-cap" },
+      { id: "cocurricular", label: "Societies & Sports Meet", icon: "trophy" },
+      { id: "admissions", label: "Admissions & PDFs", icon: "file-down" },
+      { id: "gallery", label: "Photo Gallery (Bulk)", icon: "images" },
+      { id: "contact", label: "Contact & Inbox", icon: "mail" },
+      { id: "cloud", label: "Google Sheets & Sync", icon: "cloud" }
+    ];
+
+    function openAdminView() {
+      document.getElementById("memberSite").classList.add("hidden");
+      const av = document.getElementById("adminView");
+      av.classList.remove("hidden");
+      av.classList.add("flex");
+      renderAdminNav();
+      renderAdminWorkspace();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function backToMemberSite() {
+      const av = document.getElementById("adminView");
+      av.classList.add("hidden");
+      av.classList.remove("flex");
+      document.getElementById("memberSite").classList.remove("hidden");
+      renderBrandAssets();
+      renderNavigation();
+      renderSiteContent();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderAdminNav() {
+      const nav = document.getElementById("adminNav");
+      nav.innerHTML = ADMIN_TABS.map(t => `
+        <button data-admtab="${t.id}" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-2.5 whitespace-nowrap transition ${currentAdminTab === t.id ? "bg-amber-500/25 border border-amber-400/50 text-amber-200 font-semibold" : "text-amber-100/75 hover:bg-white/5"}">
+          <i data-lucide="${t.icon}" class="w-4 h-4 shrink-0"></i>
+          <span>${t.label}</span>
+        </button>
+      `).join("");
+      nav.querySelectorAll("[data-admtab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentAdminTab = btn.getAttribute("data-admtab");
+          renderAdminNav();
+          renderAdminWorkspace();
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAdminCollection(title, key, items, fields, subtitleFn) {
+      return `
+        <div class="glass-panel-static rounded-2xl p-5 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="font-display text-lg font-bold text-amber-200">${title} (${items.length})</h3>
+            <button data-add="${key}" class="btn-gold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add New</span>
+            </button>
+          </div>
+          <div class="space-y-2.5">
+            ${items.length === 0 ? `<p class="text-xs text-amber-100/60 py-4 text-center">No items yet. Click "Add New" to create one.</p>` : items.map(it => `
+              <div class="p-3.5 rounded-xl bg-black/30 border border-amber-500/15 flex items-center justify-between gap-3 hover:border-amber-400/35 transition">
+                <div class="min-w-0 flex items-center gap-3">
+                  ${it.image ? `<img src="${esc(it.image)}" alt="" class="w-12 h-12 rounded-lg object-cover border border-amber-500/25 shrink-0" />` : ""}
+                  <div class="min-w-0">
+                    <div class="font-semibold text-sm text-amber-100 truncate">${esc(it.title || it.name || it.label || it.exam || it.event)}</div>
+                    <div class="text-xs text-amber-200/65 truncate">${esc(subtitleFn(it))}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-edit-col="${key}" data-id="${esc(it.id)}" title="Edit" class="w-9 h-9 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/35 text-amber-300 flex items-center justify-center transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button data-del-col="${key}" data-id="${esc(it.id)}" title="Delete" class="w-9 h-9 rounded-lg bg-rose-500/15 hover:bg-rose-500/35 border border-rose-400/35 text-rose-300 flex items-center justify-center transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminWorkspace() {
+      const ws = document.getElementById("adminWorkspace");
+      const s = appData.school;
+
+      if (currentAdminTab === "identity") {
+        ws.innerHTML = `
+          <div class="glass-panel-static rounded-2xl p-6 space-y-5 tab-enter">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
+              <div>
+                <h2 class="font-display text-xl font-bold text-amber-200">School Identity, Logo & Anthem</h2>
+                <p class="text-xs text-amber-100/70">Changes are applied to the live website ONLY when you click "Save Changes".</p>
+              </div>
+              <button id="saveIdentityBtn" class="btn-gold px-5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Save Changes</span>
+              </button>
+            </div>
+
+            <!-- Logo & Hero Upload -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-black/25 border border-amber-500/20 flex items-center gap-4">
+                <img id="admLogoPreview" src="${esc(s.logoUrl)}" alt="Logo" class="h-20 w-auto object-contain" />
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-semibold text-amber-300 mb-1.5">School Crest / Logo</div>
+                  <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs text-amber-200 cursor-pointer">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Change Logo
+                    <input id="admLogoFile" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-black/25 border border-amber-500/20 flex items-center gap-4">
+                <img id="admHeroPreview" src="${esc(s.heroUrl)}" alt="Hero" class="h-20 w-28 rounded-lg object-cover border border-amber-500/25" />
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-semibold text-amber-300 mb-1.5">Hero Campus Banner</div>
+                  <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs text-amber-200 cursor-pointer">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Change Banner
+                    <input id="admHeroFile" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs text-amber-200/80 mb-1">School Name (English)</label><input id="edSchoolName" class="amcc-input" value="${esc(s.name)}" /></div>
+              <div><label class="block text-xs text-amber-200/80 mb-1">School Name (Sinhala)</label><input id="edSinhalaName" class="amcc-input" value="${esc(s.sinhalaName)}" /></div>
+              <div><label class="block text-xs text-amber-200/80 mb-1">Motto</label><input id="edMotto" class="amcc-input" value="${esc(s.motto)}" /></div>
+              <div><label class="block text-xs text-amber-200/80 mb-1">Address</label><input id="edAddress" class="amcc-input" value="${esc(s.address)}" /></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs text-amber-200/80 mb-1">Vision</label><textarea id="edVision" rows="2" class="amcc-input">${esc(s.vision)}</textarea></div>
+              <div><label class="block text-xs text-amber-200/80 mb-1">Mission</label><textarea id="edMission" rows="2" class="amcc-input">${esc(s.mission)}</textarea></div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">School Anthem (පාසල් ගීතය)</label>
+              <textarea id="edAnthem" rows="5" class="amcc-input">${esc(s.anthem)}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs text-amber-200/80 mb-1">Principal's Name</label><input id="edPrinName" class="amcc-input" value="${esc(s.principalName)}" /></div>
+              <div><label class="block text-xs text-amber-200/80 mb-1">Crest Symbolism</label><input id="edCrestMeaning" class="amcc-input" value="${esc(s.crestMeaning)}" /></div>
+            </div>
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Principal's Welcome Message</label>
+              <textarea id="edPrinMsg" rows="3" class="amcc-input">${esc(s.principalMessage)}</textarea>
+            </div>
+          </div>
+        `;
+      } else if (currentAdminTab === "stats_notices") {
+        ws.innerHTML = `<div class="tab-enter">
+          ${renderAdminCollection("Key Stats", "stats", appData.stats, null, it => `${it.value}${it.suffix}`)}
+          ${renderAdminCollection("Latest Notices", "notices", appData.notices, null, it => `${it.category} · ${it.date}`)}
+        </div>`;
+      } else if (currentAdminTab === "teachers") {
+        ws.innerHTML = `<div class="tab-enter">
+          ${renderAdminCollection("Teachers & Staff Directory", "teachers", appData.teachers, null, it => `${it.role} · ${it.subject}`)}
+          ${renderAdminCollection("School History Milestones", "history", appData.history, null, it => `${it.year} — ${it.description}`)}
+        </div>`;
+      } else if (currentAdminTab === "academics") {
+        ws.innerHTML = `<div class="tab-enter">
+          ${renderAdminCollection("Academic Streams", "streams", appData.streams, null, it => `${it.level} · ${it.subjects}`)}
+          ${renderAdminCollection("Exam Achievements", "results", appData.results, null, it => `${it.year} · ${it.highlight}`)}
+          ${renderAdminCollection("Facilities", "facilities", appData.facilities, null, it => it.description)}
+          ${renderAdminCollection("Academic Calendar", "calendar", appData.calendar, null, it => `${it.date} · ${it.type}`)}
+        </div>`;
+      } else if (currentAdminTab === "cocurricular") {
+        ws.innerHTML = `<div class="tab-enter">
+          ${renderAdminCollection("Clubs, Societies & Achievements", "societies", appData.societies, null, it => `${it.category} · ${it.achievements || it.description}`)}
+          ${renderAdminCollection("Sports, Houses & Sports Meet", "sports", appData.sports, null, it => `${it.type} · ${it.date} · ${it.houseOrTeam}`)}
+          ${renderAdminCollection("Prefects' Guild", "prefects", appData.prefects, null, it => `${it.position} (${it.year})`)}
+        </div>`;
+      } else if (currentAdminTab === "admissions") {
+        ws.innerHTML = `<div class="tab-enter space-y-6">
+          <div class="glass-panel-static rounded-2xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="font-display text-lg font-bold text-amber-200">Admission Guidelines</h3>
+              <button id="saveAdmissionGuideBtn" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i> Save Changes</button>
+            </div>
+            <textarea id="edAdmissionGuide" rows="3" class="amcc-input">${esc(s.admissionGuide)}</textarea>
+          </div>
+          ${renderAdminCollection("Downloadable PDFs & Past Papers", "downloads", appData.downloads, null, it => `${it.category} · ${it.size}`)}
+        </div>`;
+      } else if (currentAdminTab === "gallery") {
+        ws.innerHTML = `
+          <div class="tab-enter space-y-6">
+            <!-- Bulk Photo Uploader -->
+            <div class="glass-panel-static rounded-2xl p-6">
+              <h2 class="font-display text-xl font-bold text-amber-200 mb-1">Bulk Photo Uploader (Unlimited Memories)</h2>
+              <p class="text-xs text-amber-100/70 mb-4">Select multiple photos at once. Auto-compressed & stored in IndexedDB (+ Google Drive when Sheets Sync is connected).</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                <input id="bulkBatch" class="amcc-input" placeholder="Batch / Tag (e.g. 2026 Sports Meet)" value="2026 Memories" />
+                <input id="bulkCategory" class="amcc-input" placeholder="Category (e.g. Sports Meet, Events)" value="Events" />
+                <input id="bulkDate" type="date" class="amcc-input" value="${new Date().toISOString().slice(0, 10)}" />
+              </div>
+              <label class="block border-2 border-dashed border-amber-400/40 hover:border-amber-300 rounded-2xl p-6 text-center cursor-pointer bg-black/20 transition">
+                <i data-lucide="upload-cloud" class="w-9 h-9 text-amber-300 mx-auto mb-2"></i>
+                <div class="text-sm font-semibold text-amber-100">Click to select 1 or 100+ photos</div>
+                <div id="bulkFileStatus" class="text-xs text-amber-200/70 mt-1">JPG, PNG, WEBP supported</div>
+                <input id="bulkPhotoInput" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <div id="bulkPreviewWrap" class="hidden mt-4 flex items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/35">
+                <span id="bulkCountText" class="text-xs sm:text-sm text-amber-200 font-semibold"></span>
+                <div class="flex gap-2">
+                  <button id="cancelBulkBtn" class="px-3 py-1.5 rounded-lg bg-white/10 text-xs text-amber-100">Discard</button>
+                  <button id="saveBulkPhotosBtn" class="btn-gold px-4 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Save & Publish Photos
+                  </button>
+                </div>
+              </div>
+            </div>
+            ${renderAdminCollection("Published Gallery Memories", "gallery", appData.gallery, null, it => `${it.batch} · ${it.category} · ${it.date}`)}
+          </div>
+        `;
+      } else if (currentAdminTab === "contact") {
+        ws.innerHTML = `
+          <div class="tab-enter space-y-6">
+            <div class="glass-panel-static rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-lg font-bold text-amber-200">Contact & Social Details</h3>
+                <button id="saveContactBtn" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i> Save Changes</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="block text-xs text-amber-200/80 mb-1">Phone</label><input id="edPhone" class="amcc-input" value="${esc(s.phone)}" /></div>
+                <div><label class="block text-xs text-amber-200/80 mb-1">Official Email</label><input id="edEmail" class="amcc-input" value="${esc(s.email)}" /></div>
+                <div><label class="block text-xs text-amber-200/80 mb-1">Office Hours</label><input id="edHours" class="amcc-input" value="${esc(s.officeHours)}" /></div>
+                <div><label class="block text-xs text-amber-200/80 mb-1">Facebook URL</label><input id="edFb" class="amcc-input" value="${esc(s.facebook)}" /></div>
+                <div class="sm:col-span-2"><label class="block text-xs text-amber-200/80 mb-1">YouTube URL</label><input id="edYt" class="amcc-input" value="${esc(s.youtube)}" /></div>
+              </div>
+            </div>
+            ${renderAdminCollection("Parent & Alumni Inbox Messages", "inquiries", appData.inquiries, null, it => `${it.role} · ${it.email} · ${it.date} — ${it.message}`)}
+          </div>
+        `;
+      } else if (currentAdminTab === "cloud") {
+        ws.innerHTML = `
+          <div class="tab-enter glass-panel-static rounded-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-xl font-bold text-amber-200">Google Sheets & Live Backend Settings</h2>
+                <p class="text-xs text-amber-100/70">Connect the included <code>backend/Code.gs</code> Google Apps Script from your Master ZIP for global live sync + unlimited Google Drive photo storage.</p>
+              </div>
+              <button id="saveCloudBtn" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i> Save Settings</button>
+            </div>
+            <div>
+              <label class="block text-xs text-amber-200/85 mb-1">Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)</label>
+              <input id="edGasUrl" class="amcc-input" placeholder="Paste your deployed Web App URL here..." value="${esc(appData.settings.gasUrl || "")}" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-amber-500/20">
+              <div><label class="block text-xs text-amber-200/85 mb-1">Admin Username</label><input id="edAdmUser" class="amcc-input" value="${esc(appData.settings.adminUser)}" /></div>
+              <div><label class="block text-xs text-amber-200/85 mb-1">Admin Password</label><input id="edAdmPass" type="text" class="amcc-input" value="${esc(appData.settings.adminPass)}" /></div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (window.lucide) lucide.createIcons();
+      attachAdminHandlers();
+    }
+
+    let pendingLogoData = null;
+    let pendingHeroData = null;
+    let stagedBulkPhotos = [];
+
+    function attachAdminHandlers() {
+      // Identity draft image uploads (ONLY saved on Save Changes!)
+      const logoFile = document.getElementById("admLogoFile");
+      if (logoFile) {
+        pendingLogoData = null;
+        logoFile.addEventListener("change", async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          pendingLogoData = await compressImageFile(f, 450, 0.9);
+          document.getElementById("admLogoPreview").src = pendingLogoData;
+          showToast("Logo staged — click 'Save Changes' to publish!");
+        });
+      }
+      const heroFile = document.getElementById("admHeroFile");
+      if (heroFile) {
+        pendingHeroData = null;
+        heroFile.addEventListener("change", async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          pendingHeroData = await compressImageFile(f, 1200, 0.82);
+          document.getElementById("admHeroPreview").src = pendingHeroData;
+          showToast("Banner staged — click 'Save Changes' to publish!");
+        });
+      }
+
+      const saveIdBtn = document.getElementById("saveIdentityBtn");
+      if (saveIdBtn) {
+        saveIdBtn.addEventListener("click", async () => {
+          appData.school.name = document.getElementById("edSchoolName").value.trim() || appData.school.name;
+          appData.school.sinhalaName = document.getElementById("edSinhalaName").value.trim();
+          appData.school.motto = document.getElementById("edMotto").value.trim();
+          appData.school.address = document.getElementById("edAddress").value.trim();
+          appData.school.vision = document.getElementById("edVision").value.trim();
+          appData.school.mission = document.getElementById("edMission").value.trim();
+          appData.school.anthem = document.getElementById("edAnthem").value;
+          appData.school.principalName = document.getElementById("edPrinName").value.trim();
+          appData.school.crestMeaning = document.getElementById("edCrestMeaning").value.trim();
+          appData.school.principalMessage = document.getElementById("edPrinMsg").value;
+          if (pendingLogoData) appData.school.logoUrl = pendingLogoData;
+          if (pendingHeroData) appData.school.heroUrl = pendingHeroData;
+          await persistData();
+          renderBrandAssets();
+          showToast("School Identity saved & published live!");
+        });
+      }
+
+      const saveAdmGuide = document.getElementById("saveAdmissionGuideBtn");
+      if (saveAdmGuide) {
+        saveAdmGuide.addEventListener("click", async () => {
+          appData.school.admissionGuide = document.getElementById("edAdmissionGuide").value;
+          await persistData();
+          showToast("Admission Guidelines saved live!");
+        });
+      }
+
+      const saveContact = document.getElementById("saveContactBtn");
+      if (saveContact) {
+        saveContact.addEventListener("click", async () => {
+          appData.school.phone = document.getElementById("edPhone").value.trim();
+          appData.school.email = document.getElementById("edEmail").value.trim();
+          appData.school.officeHours = document.getElementById("edHours").value.trim();
+          appData.school.facebook = document.getElementById("edFb").value.trim();
+          appData.school.youtube = document.getElementById("edYt").value.trim();
+          await persistData();
+          showToast("Contact details saved live!");
+        });
+      }
+
+      const saveCloud = document.getElementById("saveCloudBtn");
+      if (saveCloud) {
+        saveCloud.addEventListener("click", async () => {
+          appData.settings.gasUrl = document.getElementById("edGasUrl").value.trim();
+          appData.settings.adminUser = document.getElementById("edAdmUser").value.trim() || "admin";
+          appData.settings.adminPass = document.getElementById("edAdmPass").value.trim() || "amcc2026";
+          await persistData();
+          showToast("Cloud Sync & Admin settings saved!");
+        });
+      }
+
+      // Bulk Gallery Uploader (stages first, commits ONLY on Save & Publish Photos!)
+      const bulkInput = document.getElementById("bulkPhotoInput");
+      if (bulkInput) {
+        stagedBulkPhotos = [];
+        bulkInput.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          document.getElementById("bulkFileStatus").textContent = `Optimizing ${files.length} photo(s)...`;
+          stagedBulkPhotos = [];
+          for (const f of files) {
+            const dataUrl = await compressImageFile(f, 900, 0.78);
+            const cleanName = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+            stagedBulkPhotos.push({
+              id: uid("gl"),
+              title: cleanName || "School Memory",
+              batch: document.getElementById("bulkBatch").value.trim() || "2026 Memories",
+              category: document.getElementById("bulkCategory").value.trim() || "Events",
+              date: document.getElementById("bulkDate").value || new Date().toISOString().slice(0, 10),
+              image: dataUrl
+            });
+          }
+          document.getElementById("bulkFileStatus").textContent = `${stagedBulkPhotos.length} photo(s) ready to publish.`;
+          document.getElementById("bulkCountText").textContent = `${stagedBulkPhotos.length} photo(s) staged — click Save to publish to the Member Site.`;
+          document.getElementById("bulkPreviewWrap").classList.remove("hidden");
+        });
+
+        document.getElementById("cancelBulkBtn").addEventListener("click", () => {
+          stagedBulkPhotos = [];
+          bulkInput.value = "";
+          document.getElementById("bulkPreviewWrap").classList.add("hidden");
+          document.getElementById("bulkFileStatus").textContent = "JPG, PNG, WEBP supported";
+        });
+
+        document.getElementById("saveBulkPhotosBtn").addEventListener("click", async () => {
+          if (!stagedBulkPhotos.length) return;
+          appData.gallery = [...stagedBulkPhotos, ...appData.gallery];
+          const count = stagedBulkPhotos.length;
+          stagedBulkPhotos = [];
+          await persistData();
+          renderAdminWorkspace();
+          showToast(`${count} photo(s) published live to Memory Gallery!`);
+        });
+      }
+
+      // Add / Pencil Edit / Trash Delete buttons
+      document.querySelectorAll("[data-add]").forEach(btn => {
+        btn.addEventListener("click", () => openItemModal(btn.getAttribute("data-add"), null));
+      });
+      document.querySelectorAll("[data-edit-col]").forEach(btn => {
+        btn.addEventListener("click", () => openItemModal(btn.getAttribute("data-edit-col"), btn.getAttribute("data-id")));
+      });
+      document.querySelectorAll("[data-del-col]").forEach(btn => {
+        btn.addEventListener("click", () => openDeleteModal(btn.getAttribute("data-del-col"), btn.getAttribute("data-id")));
+      });
+    }
+
+    /* =====================================================================
+       9. DYNAMIC EDIT / ADD MODAL SCHEMAS (EXPLICIT SAVE ONLY)
+       ===================================================================== */
+    const SCHEMAS = {
+      stats: [
+        { k: "label", l: "Stat Label", t: "text" },
+        { k: "value", l: "Number Value", t: "text" },
+        { k: "suffix", l: "Suffix (e.g. +)", t: "text" }
+      ],
+      notices: [
+        { k: "title", l: "Notice Title", t: "text" },
+        { k: "category", l: "Category (Exam / Sports / Event)", t: "text" },
+        { k: "date", l: "Date", t: "date" },
+        { k: "details", l: "Details", t: "textarea" }
+      ],
+      teachers: [
+        { k: "name", l: "Teacher Name", t: "text" },
+        { k: "role", l: "Position / Role", t: "text" },
+        { k: "subject", l: "Subject / Department", t: "text" },
+        { k: "bio", l: "Short Bio", t: "textarea" }
+      ],
+      history: [
+        { k: "year", l: "Year / Era", t: "text" },
+        { k: "title", l: "Milestone Title", t: "text" },
+        { k: "description", l: "Description", t: "textarea" }
+      ],
+      streams: [
+        { k: "level", l: "Grade Level (e.g. G.C.E. A/L)", t: "text" },
+        { k: "title", l: "Stream Title", t: "text" },
+        { k: "subjects", l: "Subjects Offered", t: "textarea" }
+      ],
+      results: [
+        { k: "exam", l: "Examination (A/L, O/L, Scholarship)", t: "text" },
+        { k: "year", l: "Year", t: "text" },
+        { k: "highlight", l: "Achievement Highlight", t: "textarea" }
+      ],
+      facilities: [
+        { k: "name", l: "Facility Name", t: "text" },
+        { k: "description", l: "Description", t: "textarea" },
+        { k: "image", l: "Facility Photo", t: "image" }
+      ],
+      calendar: [
+        { k: "date", l: "Date", t: "date" },
+        { k: "event", l: "Event Title", t: "text" },
+        { k: "type", l: "Type (Exam / Holiday / Event)", t: "text" }
+      ],
+      societies: [
+        { k: "name", l: "Society / Club Name", t: "text" },
+        { k: "category", l: "Category", t: "text" },
+        { k: "description", l: "Description", t: "textarea" },
+        { k: "achievements", l: "Key Achievements", t: "text" }
+      ],
+      sports: [
+        { k: "name", l: "Sport / Sports Meet Title", t: "text" },
+        { k: "type", l: "Type (Sports Meet / Team Sport / House)", t: "text" },
+        { k: "houseOrTeam", l: "Houses or Squad", t: "text" },
+        { k: "date", l: "Date", t: "date" },
+        { k: "highlight", l: "Details & Achievements", t: "textarea" }
+      ],
+      prefects: [
+        { k: "name", l: "Student Name / Title", t: "text" },
+        { k: "position", l: "Position", t: "text" },
+        { k: "year", l: "Year", t: "text" }
+      ],
+      downloads: [
+        { k: "title", l: "Document Title", t: "text" },
+        { k: "category", l: "Category (Admissions / Past Papers)", t: "text" },
+        { k: "url", l: "PDF / Drive Link (https://...)", t: "text" },
+        { k: "size", l: "File Size (e.g. 1.2 MB)", t: "text" }
+      ],
+      gallery: [
+        { k: "title", l: "Photo Caption", t: "text" },
+        { k: "batch", l: "Batch / Tag (e.g. 2026 A/L)", t: "text" },
+        { k: "category", l: "Category", t: "text" },
+        { k: "date", l: "Date", t: "text" },
+        { k: "image", l: "Photo Image", t: "image" }
+      ],
+      inquiries: [
+        { k: "name", l: "Sender Name", t: "text" },
+        { k: "email", l: "Email / Phone", t: "text" },
+        { k: "role", l: "Role", t: "text" },
+        { k: "message", l: "Message", t: "textarea" }
+      ]
+    };
+
+    let activeEditCtx = null;
+    let activeEditImageDraft = null;
+
+    function openItemModal(colKey, itemId) {
+      const schema = SCHEMAS[colKey];
+      if (!schema) return;
+      const existing = itemId ? appData[colKey].find(x => x.id === itemId) : null;
+      activeEditCtx = { colKey, itemId };
+      activeEditImageDraft = existing && existing.image ? existing.image : null;
+
+      document.getElementById("editModalTitle").textContent = existing ? "Edit Entry" : "Add New Entry";
+      const form = document.getElementById("editModalForm");
+      form.innerHTML = schema.map(f => {
+        const val = existing ? (existing[f.k] ?? "") : "";
+        if (f.t === "textarea") {
+          return `<div><label class="block text-xs text-amber-200/85 mb-1">${f.l}</label><textarea data-field="${f.k}" rows="3" class="amcc-input">${esc(val)}</textarea></div>`;
+        }
+        if (f.t === "image") {
+          return `
+            <div>
+              <label class="block text-xs text-amber-200/85 mb-1">${f.l}</label>
+              <div class="flex items-center gap-3">
+                <img id="modalImgPreview" src="${esc(val || DEFAULT_ASSETS.hero)}" class="w-16 h-16 rounded-lg object-cover border border-amber-500/30" />
+                <label class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-xs text-amber-200 cursor-pointer">
+                  Choose Image
+                  <input id="modalImgFile" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+          `;
+        }
+        return `<div><label class="block text-xs text-amber-200/85 mb-1">${f.l}</label><input data-field="${f.k}" type="${f.t}" class="amcc-input" value="${esc(val)}" /></div>`;
+      }).join("");
+
+      const imgFile = document.getElementById("modalImgFile");
+      if (imgFile) {
+        imgFile.addEventListener("change", async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          activeEditImageDraft = await compressImageFile(f, 900, 0.8);
+          document.getElementById("modalImgPreview").src = activeEditImageDraft;
+        });
+      }
+
+      const modal = document.getElementById("editModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById("editModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      activeEditCtx = null;
+      activeEditImageDraft = null;
+    }
+
+    async function commitItemModal() {
+      if (!activeEditCtx) return;
+      const { colKey, itemId } = activeEditCtx;
+      const schema = SCHEMAS[colKey];
+      const obj = { id: itemId || uid(colKey.slice(0, 2)) };
+      schema.forEach(f => {
+        if (f.t === "image") {
+          obj[f.k] = activeEditImageDraft || DEFAULT_ASSETS.hero;
+        } else {
+          const el = document.querySelector(`#editModalForm [data-field="${f.k}"]`);
+          obj[f.k] = el ? el.value.trim() : "";
+        }
+      });
+
+      if (itemId) {
+        const idx = appData[colKey].findIndex(x => x.id === itemId);
+        if (idx >= 0) appData[colKey][idx] = obj;
+      } else {
+        appData[colKey].unshift(obj);
+      }
+      await persistData();
+      closeItemModal();
+      renderAdminWorkspace();
+      showToast("Saved & updated live on Member Site!");
+    }
+
+    let pendingDeleteCtx = null;
+    function openDeleteModal(colKey, itemId) {
+      pendingDeleteCtx = { colKey, itemId };
+      const dm = document.getElementById("deleteModal");
+      dm.classList.remove("hidden");
+      dm.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+      const dm = document.getElementById("deleteModal");
+      dm.classList.add("hidden");
+      dm.classList.remove("flex");
+      pendingDeleteCtx = null;
+    }
+
+    /* =====================================================================
+       10. DRAWER, PRELOADER & GLOBAL EVENTS
+       ===================================================================== */
+    function openDrawer() {
+      const bd = document.getElementById("drawerBackdrop");
+      const dr = document.getElementById("sideDrawer");
+      bd.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        bd.classList.remove("opacity-0");
+        dr.classList.remove("-translate-x-full");
+      });
+    }
+
+    function closeDrawer() {
+      const bd = document.getElementById("drawerBackdrop");
+      const dr = document.getElementById("sideDrawer");
+      bd.classList.add("opacity-0");
+      dr.classList.add("-translate-x-full");
+      setTimeout(() => bd.classList.add("hidden"), 300);
+    }
+
+    function renderCurrentView() {
+      if (!document.getElementById("adminView").classList.contains("hidden")) {
+        renderAdminWorkspace();
+      } else {
+        renderSiteContent();
+      }
+    }
+
+    function runPreloader() {
+      const pctEl = document.getElementById("preloaderPct");
+      const loader = document.getElementById("preloader");
+      let pct = 0;
+      const timer = setInterval(() => {
+        pct += Math.floor(14 + Math.random() * 18);
+        if (pct >= 100) {
+          pct = 100;
+          pctEl.textContent = "100";
+          clearInterval(timer);
+          setTimeout(() => loader.classList.add("hidden-loader"), 220);
+        } else {
+          pctEl.textContent = String(pct);
+        }
+      }, 65);
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      loadInitialData();
+      renderBrandAssets();
+      renderNavigation();
+      renderSiteContent();
+      initFallingPetals();
+      runPreloader();
+      await hydrateGalleryFromIDB();
+      await loadFromGoogleSheetsIfConfigured();
+
+      document.getElementById("hamburgerBtn").addEventListener("click", openDrawer);
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+      document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+      document.getElementById("brandHomeBtn").addEventListener("click", () => switchTab("home"));
+
+      document.getElementById("togglePetalsBtn").addEventListener("click", () => {
+        petalsRunning = !petalsRunning;
+        document.getElementById("petalsLabel").textContent = petalsRunning ? "Petals On" : "Petals Off";
+      });
+
+      function triggerAdminAccess() {
+        closeDrawer();
+        if (isAdminLoggedIn) {
+          openAdminView();
+        } else {
+          const lm = document.getElementById("loginModal");
+          lm.classList.remove("hidden");
+          lm.classList.add("flex");
+        }
+      }
+      document.getElementById("openAdminBtn").addEventListener("click", triggerAdminAccess);
+      document.getElementById("drawerAdminBtn").addEventListener("click", triggerAdminAccess);
+
+      document.getElementById("closeLoginBtn").addEventListener("click", () => {
+        document.getElementById("loginModal").classList.add("hidden");
+        document.getElementById("loginModal").classList.remove("flex");
+      });
+
+      document.getElementById("autoFillLoginBtn").addEventListener("click", () => {
+        document.getElementById("loginUser").value = appData.settings.adminUser;
+        document.getElementById("loginPass").value = appData.settings.adminPass;
+      });
+
+      document.getElementById("loginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = document.getElementById("loginUser").value.trim();
+        const p = document.getElementById("loginPass").value.trim();
+        const err = document.getElementById("loginError");
+        if (u === appData.settings.adminUser && p === appData.settings.adminPass) {
+          isAdminLoggedIn = true;
+          err.classList.add("hidden");
+          document.getElementById("loginModal").classList.add("hidden");
+          document.getElementById("loginModal").classList.remove("flex");
+          openAdminView();
+          showToast("Welcome to AMCC Admin Portal!");
+        } else {
+          err.textContent = "Invalid username or password. Try admin / amcc2026.";
+          err.classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("backToSiteBtn").addEventListener("click", backToMemberSite);
+      document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+        isAdminLoggedIn = false;
+        backToMemberSite();
+        showToast("Logged out of Admin Portal.");
+      });
+
+      document.getElementById("exportBackupBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "amcc-website-backup.json";
+        a.click();
+        showToast("Backup JSON downloaded!");
+      });
+
+      document.getElementById("closeEditModalBtn").addEventListener("click", closeItemModal);
+      document.getElementById("cancelEditBtn").addEventListener("click", closeItemModal);
+      document.getElementById("saveEditBtn").addEventListener("click", commitItemModal);
+
+      document.getElementById("cancelDeleteBtn").addEventListener("click", closeDeleteModal);
+      document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+        if (!pendingDeleteCtx) return;
+        const { colKey, itemId } = pendingDeleteCtx;
+        appData[colKey] = appData[colKey].filter(x => x.id !== itemId);
+        await persistData();
+        closeDeleteModal();
+        renderAdminWorkspace();
+        showToast("Item deleted from live website.");
+      });
+
+      document.getElementById("closeLightboxBtn").addEventListener("click", () => {
+        document.getElementById("lightboxModal").classList.add("hidden");
+        document.getElementById("lightboxModal").classList.remove("flex");
+      });
+      document.getElementById("lightboxModal").addEventListener("click", (e) => {
+        if (e.target.id === "lightboxModal") {
+          document.getElementById("lightboxModal").classList.add("hidden");
+          document.getElementById("lightboxModal").classList.remove("flex");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
